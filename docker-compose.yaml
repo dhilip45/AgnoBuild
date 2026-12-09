@@ -1,0 +1,99 @@
+name: agnobuild
+# AgnoBuild
+# Every value comes from .env (see .env.example). A missing required variable stops `docker compose` with a message naming it.
+#
+# Storage (in .env):
+#   ENABLE_DB=false                       -> session memory, no database
+#   ENABLE_DB=true  DB_MODE=mysql         -> MySQL
+#   ENABLE_DB=true  DB_MODE=postgres      -> PostgreSQL
+# DB_HOST=mysql or DB_HOST=postgres starts the bundled container (run.sh sets COMPOSE_PROFILES).
+# Any other DB_HOST is an external database and no bundled container starts.
+#
+# Start: ./run.sh      (or: docker compose up -d --build)
+
+services:
+  mysql:
+    image: mysql:8.4
+    profiles: ["mysql"]
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: "${MYSQL_ROOT_PASSWORD:?MYSQL_ROOT_PASSWORD is required in .env}"
+      MYSQL_DATABASE: "${DB_NAME:?DB_NAME is required in .env}"
+      MYSQL_USER: "${DB_USER:?DB_USER is required in .env}"
+      MYSQL_PASSWORD: "${DB_PASSWORD:?DB_PASSWORD is required in .env}"
+    volumes:
+      - dbm_mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  postgres:
+    image: postgres:16-alpine
+    profiles: ["postgres"]
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: "${DB_NAME:?DB_NAME is required in .env}"
+      POSTGRES_USER: "${DB_USER:?DB_USER is required in .env}"
+      POSTGRES_PASSWORD: "${DB_PASSWORD:?DB_PASSWORD is required in .env}"
+    volumes:
+      - dbm_postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  server:
+    build: ./server
+    restart: unless-stopped
+    ports:
+      - "${SERVER_PORT:?SERVER_PORT is required in .env}:${SERVER_PORT}"
+    environment:
+      PORT: "${SERVER_PORT}"
+      HOST: "${SERVER_HOST:?SERVER_HOST is required in .env}"
+      CLIENT_PORT: "${CLIENT_PORT:?CLIENT_PORT is required in .env}"
+      CORS_ORIGIN: "${CORS_ORIGIN:?CORS_ORIGIN is required in .env}"
+      LOG_LEVEL: "${LOG_LEVEL:?LOG_LEVEL is required in .env}"
+      API_TOKEN: "${API_TOKEN:?API_TOKEN is required in .env}"
+      ENABLE_DB: "${ENABLE_DB:?ENABLE_DB is required in .env (true or false)}"
+      DB_MODE: "${DB_MODE:?DB_MODE is required in .env (mysql or postgres)}"
+      DB_URL: "${DB_URL:-}"
+      DB_HOST: "${DB_HOST:-}"
+      DB_PORT: "${DB_PORT:-}"
+      DB_USER: "${DB_USER:-}"
+      DB_PASSWORD: "${DB_PASSWORD:-}"
+      DB_NAME: "${DB_NAME:-}"
+      DB_SSL: "${DB_SSL:-}"
+      DB_CONNECTION_LIMIT: "${DB_CONNECTION_LIMIT:-}"
+      CREDENTIAL_KEY: "${CREDENTIAL_KEY:?CREDENTIAL_KEY is required in .env}"
+      DOCKER_PATH: "${DOCKER_PATH:?DOCKER_PATH is required in .env}"
+      WORKSPACE_DIR: "${WORKSPACE_DIR:?WORKSPACE_DIR is required in .env}"
+      ALLOW_PRE_COMMANDS: "${ALLOW_PRE_COMMANDS:?ALLOW_PRE_COMMANDS is required in .env}"
+      MAX_CONCURRENT_BUILDS: "${MAX_CONCURRENT_BUILDS:?MAX_CONCURRENT_BUILDS is required in .env}"
+      KEEP_WORKSPACE: "${KEEP_WORKSPACE:?KEEP_WORKSPACE is required in .env}"
+      DEFAULT_BRANCH: "${DEFAULT_BRANCH:?DEFAULT_BRANCH is required in .env}"
+      DEFAULT_TAG: "${DEFAULT_TAG:?DEFAULT_TAG is required in .env}"
+    volumes:
+      # lets the server build images on the host's Docker daemon
+      - /var/run/docker.sock:/var/run/docker.sock
+      - dbm_workspaces:${WORKSPACE_DIR}
+
+  client:
+    build:
+      context: ./client
+      args:
+        VITE_API_URL: "${VITE_API_URL:?VITE_API_URL is required in .env}"
+    restart: unless-stopped
+    depends_on:
+      - server
+    environment:
+      SERVER_PORT: "${SERVER_PORT}"
+    ports:
+      - "${CLIENT_PORT}:80"
+
+volumes:
+  dbm_mysql:
+  dbm_postgres:
+  dbm_workspaces:

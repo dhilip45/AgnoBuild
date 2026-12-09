@@ -1,0 +1,87 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Design tokens (HSL channels). Light: gray canvas, white cards, hairline borders. Dark: deep navy. */
+@layer base {
+  :root {
+    --radius: 0.75rem;
+    --background: 240 9% 98%;
+    --foreground: 240 10% 10%;
+    --sidebar: 240 6% 96%;
+    --surface: 0 0% 100%;
+    --surface-raised: 240 9% 98%;
+    --card: 0 0% 100%;
+    --card-foreground: 240 10% 10%;
+    --muted: 240 6% 95%;
+    --muted-foreground: 240 4% 42%;
+    --accent: 240 6% 93%;
+    --accent-foreground: 240 10% 10%;
+    --border: 240 6% 90%;
+    --input: 240 6% 87%;
+    --ring: 213 94% 52%;
+    --primary: 213 94% 47%;
+    --primary-foreground: 0 0% 100%;
+    --healthy: 152 62% 34%;
+    --warning: 32 95% 40%;
+    --critical: 0 72% 50%;
+    --info: 199 89% 38%;
+  }
+  .dark {
+    --sidebar: 223 42% 7%;
+    --background: 224 47% 6%;
+    --foreground: 210 40% 96%;
+    --surface: 223 42% 8%;
+    --surface-raised: 222 36% 11%;
+    --card: 223 40% 9%;
+    --card-foreground: 210 40% 96%;
+    --muted: 222 30% 14%;
+    --muted-foreground: 217 19% 67%;
+    --accent: 221 50% 17%;
+    --accent-foreground: 213 94% 78%;
+    --border: 222 28% 17%;
+    --input: 222 28% 20%;
+    --ring: 217 91% 60%;
+    --primary: 221 83% 55%;
+    --healthy: 152 64% 46%;
+    --warning: 38 92% 55%;
+    --critical: 0 84% 63%;
+    --info: 199 89% 58%;
+  }
+
+  * { @apply border-border; }
+  html { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; color-scheme: light; }
+  html.dark { color-scheme: dark; }
+  html, body, #root { height: 100%; margin: 0; }
+  body { @apply bg-background font-sans text-foreground; font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11'; }
+
+  /* A grid with no explicit columns gets one shrinkable column, so a wide table cannot widen the page. */
+  :where(.grid) { grid-template-columns: minmax(0, 1fr); }
+
+  .font-mono, code, pre { font-variant-numeric: tabular-nums; }
+  ::selection { background: hsl(var(--primary) / 0.35); }
+  :focus-visible { @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background; }
+  * { scrollbar-width: thin; scrollbar-color: hsl(var(--muted-foreground) / 0.25) transparent; }
+
+  /* Smooth theme switch: App adds .theme-anim for ~300ms around a toggle */
+  html.theme-anim, html.theme-anim *, html.theme-anim *::before, html.theme-anim *::after { transition: background-color .25s ease, border-color .25s ease, color .25s ease, fill .25s ease !important; }
+
+  /* Themed scrollbars inside popovers and panels */
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-thumb { background: hsl(var(--muted-foreground) / 0.25); border-radius: 999px; border: 2px solid transparent; background-clip: content-box; }
+  ::-webkit-scrollbar-thumb:hover { background: hsl(var(--muted-foreground) / 0.4); background-clip: content-box; border: 2px solid transparent; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+}
+
+/* Skeleton placeholder: a soft light sweep over a muted block */
+@layer components {
+  .skel { position: relative; overflow: hidden; background: hsl(var(--muted)); }
+  .skel::after { content: ''; position: absolute; inset: 0; transform: translateX(-100%); animation: shimmer 1.5s infinite; background: linear-gradient(90deg, transparent, hsl(var(--foreground) / 0.07), transparent); }
+  .dot-1, .dot-2, .dot-3 { animation: dots 1.2s infinite; }
+  .dot-2 { animation-delay: .2s; } .dot-3 { animation-delay: .4s; }
+}
+@keyframes shimmer { 100% { transform: translateX(100%); } }
+@keyframes dots { 0%, 20% { opacity: .2; } 50% { opacity: 1; } 100% { opacity: .2; } }
